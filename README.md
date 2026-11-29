@@ -14,7 +14,7 @@ health endpoints, runtime config injection), with the differences a static SPA n
 |---|---|
 | `src/` | React app — routing, a sample API helper, a generic OIDC (PKCE) login helper |
 | `index.html` | Loads `env.js`, then resolves the runtime base path so assets work under any prefix |
-| `public/env.js` | Dev/fallback runtime config (overwritten in the container by `env.sh`) |
+| `public/env.js` | Runtime config for local development (in the container nginx serves the `env.js` that `env.sh` writes instead) |
 | `nginx.conf` | `listen <port-number>` (→ 9000), exact-match health endpoints, SPA fallback |
 | `Dockerfile` | Multi-stage: `node build` → `nginx:alpine` runtime, plus a `unit-tests` stage the default build skips |
 | `docker-entrypoint.d/env.sh` | Writes `env.js` from env vars at container start (build once, run everywhere) |
@@ -34,8 +34,8 @@ Both CI builds (GitHub and Azure DevOps) run the unit tests before they build th
 Dockerfile's `unit-tests` stage, and keep the results and line coverage as the `test-coverage`
 artifact that Pellerex shows on the app's Test Coverage tab. A failing test stops the build.
 
-Edit `public/env.js` for local runtime config. In the container this file is replaced at start by
-`docker-entrypoint.d/env.sh` from environment variables.
+Edit `public/env.js` for local runtime config. In the container nginx never serves this file: it
+serves the `env.js` that `docker-entrypoint.d/env.sh` writes from environment variables at start.
 
 ## Runtime config (no secrets!)
 

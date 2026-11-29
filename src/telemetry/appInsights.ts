@@ -33,9 +33,26 @@ export function initTelemetry(): void {
     item.tags["ai.cloud.role"] = "RepoUniqueNormalisedIdentifier";
     item.data = item.data ?? {};
     item.data["Environment"] = env.environment;
+
+    // A page view and its load timing carry the page address in baseData.uri, and a page view
+    // the address it came from in baseData.refUri. No other item fills either field. The
+    // sign-in callback address holds the sign-in code and state in its query string, so both
+    // addresses are kept without it.
+    if (typeof item.baseData?.uri === "string") {
+      item.baseData.uri = withoutQueryString(item.baseData.uri);
+    }
+
+    if (typeof item.baseData?.refUri === "string") {
+      item.baseData.refUri = withoutQueryString(item.baseData.refUri);
+    }
   });
 
   appInsights.trackPageView();
+}
+
+/** The address up to its query string, so nothing in the query string is ever recorded. */
+function withoutQueryString(address: string): string {
+  return address.split("?", 1)[0];
 }
 
 /** The live client, for manual trackEvent/trackException calls (undefined when RUM is off). */
