@@ -65,7 +65,17 @@ COPY nginx.conf /etc/nginx/nginx.conf
 COPY docker-entrypoint.d/env.sh /docker-entrypoint.d/40-pellerex-env.sh
 RUN chmod +x /docker-entrypoint.d/40-pellerex-env.sh
 
+# The folder env.sh writes env.js to is writable by any user, as /tmp is, so nginx's own user can
+# write it in a plain run and under a docker tmpfs mounted over it (a tmpfs takes the mode of the
+# folder it covers, not its owner). In the cluster the chart mounts a writable folder here.
+RUN mkdir -p -m 1777 /runtime-config
+
 # Tokenised to 9000 — the platform port contract.
 EXPOSE <port-number>
+
+# Runs as nginx's own user (uid 101 in nginx:alpine), the user the chart sets, so a local run or
+# a cluster without the chart's settings never runs it as root. nginx.conf keeps its pid and
+# temporary files under /tmp, and port 9000 needs no root.
+USER 101
 
 # Inherit nginx:alpine's ENTRYPOINT (docker-entrypoint.sh) + CMD (nginx -g 'daemon off;').
