@@ -7,7 +7,6 @@ pool:
   vmImage: "ubuntu-24.04"
 
 variables:
-  - group: PipelineVariables
   - name: projectName
     value: "Pellerex.Ecosystem.ManagedApp.RepoUniqueNormalisedIdentifier"
   - name: dockerRepositoryName
