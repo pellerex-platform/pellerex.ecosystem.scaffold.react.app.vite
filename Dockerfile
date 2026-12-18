@@ -7,7 +7,7 @@
 # The Node toolchain and the installed packages, shared by the build and unit-tests stages. It runs on
 # the build machine's own chip ($BUILDPLATFORM), never under emulation: the static bundle is the same
 # for either chip, and only the nginx runtime stage is built once for each chip type the image carries.
-FROM --platform=$BUILDPLATFORM node:20-alpine AS dependencies
+FROM --platform=$BUILDPLATFORM node:26-alpine AS dependencies
 WORKDIR /app
 
 # Install deps against the committed lockfile for reproducible builds (WA-R7).

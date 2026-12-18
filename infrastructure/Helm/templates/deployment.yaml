@@ -32,6 +32,10 @@ spec:
         {{- toYaml . | nindent 8 }}
       {{- end }}
       serviceAccountName: {{ include "RepoUniqueNormalisedIdentifier.serviceAccountName" . }}
+      # No key to the cluster's own API in the pod: nginx serves the app's files and never calls
+      # that API, and the template reads no vault. An app that comes to need the cluster's API
+      # sets this to true.
+      automountServiceAccountToken: false
       securityContext:
         {{- toYaml .Values.podSecurityContext | nindent 8 }}
       containers:
