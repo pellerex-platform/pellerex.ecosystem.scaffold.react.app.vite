@@ -18,7 +18,7 @@ health endpoints, runtime config injection), with the differences a static SPA n
 | `nginx.conf` | `listen <port-number>` (→ 9000), exact-match health endpoints, SPA fallback |
 | `Dockerfile` | Multi-stage: `node build` → `nginx:alpine` runtime, plus a `unit-tests` stage the default build skips |
 | `docker-entrypoint.d/env.sh` | Writes `env.js` from env vars at container start (build once, run everywhere) |
-| `infrastructure/Helm/` | `Deployment` + `Service` (ClusterIP) + per-env values; health probes; no service account token in the pod; **no Ingress** |
+| `infrastructure/Helm/` | `Deployment` + `Service` (ClusterIP) + per-env values; health probes; no service account token in the pod; a 15 second wait before a pod stops (120 seconds in all); **no Ingress** |
 | `infrastructure/azure-containers-pipelines.yml` | CI: unit tests → `npm ci` → build → docker → push |
 
 ## Local development
