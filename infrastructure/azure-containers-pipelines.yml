@@ -12,7 +12,7 @@ variables:
   - name: dockerRepositoryName
     value: "pellerex/RepoUniqueNormalisedIdentifier"
   - name: nodeVersion
-    value: "20.x"
+    value: "26.x"
 
   # Buildx keeps its builders in this folder rather than in Docker's settings folder, which the
   # DockerHub sign-in below moves to a folder of its own, so every step finds the same builder.

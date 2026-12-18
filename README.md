@@ -13,12 +13,12 @@ health endpoints, runtime config injection), with the differences a static SPA n
 | Path | Purpose |
 |---|---|
 | `src/` | React app — routing, a sample API helper, a generic OIDC (PKCE) login helper |
-| `index.html` | Loads `env.js`, then resolves the runtime base path so assets work under any prefix |
+| `index.html` | Loads `env.js` from inside the app, at its address with or without the closing slash, then resolves the runtime base path so assets work under any prefix |
 | `public/env.js` | Runtime config for local development (in the container nginx serves the `env.js` that `env.sh` writes instead) |
 | `nginx.conf` | `listen <port-number>` (→ 9000), exact-match health endpoints, SPA fallback |
 | `Dockerfile` | Multi-stage: `node build` → `nginx:alpine` runtime, plus a `unit-tests` stage the default build skips |
 | `docker-entrypoint.d/env.sh` | Writes `env.js` from env vars at container start (build once, run everywhere) |
-| `infrastructure/Helm/` | `Deployment` + `Service` (ClusterIP) + per-env values; health probes; **no Ingress** |
+| `infrastructure/Helm/` | `Deployment` + `Service` (ClusterIP) + per-env values; health probes; no service account token in the pod; **no Ingress** |
 | `infrastructure/azure-containers-pipelines.yml` | CI: unit tests → `npm ci` → build → docker → push |
 
 ## Local development
@@ -45,7 +45,7 @@ Only public values are injected, via `window.__PELLEREX_ENV__` in `env.js`:
 | Key | Meaning |
 |---|---|
 | `apiBaseUrl` | Backend base URL the app calls (in v1/Mode 1 this is the tenant's OWN backend) |
-| `oidcIssuer` / `oidcClientId` / `oidcAudience` / `oidcRedirectUri` | Tenant IDP (e.g. Auth0) — public client, PKCE, no secret |
+| `oidcIssuer` / `oidcClientId` / `oidcAudience` / `oidcRedirectUri` | Tenant IDP (e.g. Auth0): public client, PKCE, no secret. An empty `oidcRedirectUri` means the app's own `/callback` |
 | `environment` | `qualityassurance` / `staging` / `production` |
 | `appInsightsConnectionString` | Browser RUM (optional) |
 | `basePath` | Usually empty — derived from the URL at runtime |

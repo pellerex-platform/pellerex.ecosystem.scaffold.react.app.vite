@@ -55,6 +55,16 @@ describe("the runtime settings the app reads at start-up", () => {
     expect(basename).toBe("/proxy/shop/qualityassurance");
   });
 
+  it("uses its own sign-in return address when env.js leaves the return address empty", async () => {
+    // As env.sh writes it from a values file that leaves OIDC_REDIRECT_URI empty
+    const { env } = await loadSettingsFor({
+      envJs: { oidcIssuer: "https://login.example.test/", oidcClientId: "shop-web", oidcRedirectUri: "" },
+      basePath: "/proxy/shop/staging",
+    });
+
+    expect(env.oidcRedirectUri).toBe("https://app.example.test/proxy/shop/staging/callback");
+  });
+
   it("offers a sign-in only when env.js names both the issuer and the client id", async () => {
     const issuerOnly = await loadSettingsFor({ envJs: { oidcIssuer: "https://login.example.test/" } });
     const issuerAndClient = await loadSettingsFor({

@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import dockerfile from "../Dockerfile?raw";
+import chart from "../infrastructure/Helm/templates/deployment.yaml?raw";
 import nginxConfig from "../nginx.conf?raw";
 
-// The image (Dockerfile) and nginx's settings (nginx.conf) are read as text: nginx does not run
-// in the unit tests. The runtime stage is the Dockerfile's last stage, the one the image is.
+// The image (Dockerfile), nginx's settings (nginx.conf) and the chart's pod (deployment.yaml)
+// are read as text: nginx does not run in the unit tests. The runtime stage is the Dockerfile's
+// last stage, the one the image is.
 const runtimeStage = dockerfile.slice(dockerfile.lastIndexOf("\nFROM "));
 
 // The sign-in callback address, as the tenant's identity provider sends the browser back to it
@@ -14,6 +16,16 @@ describe("the container", () => {
     const users = [...runtimeStage.matchAll(/^USER (\S+)$/gm)].map(([, user]) => user);
 
     expect(users).toEqual(["101"]);
+  });
+
+  it("pod carries no key to the cluster's API, which nginx never calls", () => {
+    const lines = chart.split("\n");
+    const account = lines.find((line) => line.trim().startsWith("serviceAccountName:"));
+    const podIndent = account?.slice(0, account.length - account.trimStart().length);
+    const tokenLines = lines.filter((line) => line.trim().startsWith("automountServiceAccountToken:"));
+
+    expect(account).toBeDefined();
+    expect(tokenLines).toEqual([`${podIndent}automountServiceAccountToken: false`]);
   });
 
   it("access log writes the caller, time, method, path, status, size and browser, but no query string or referrer, when any page is asked", () => {

@@ -38,7 +38,9 @@ export const env: PellerexEnv = {
   oidcIssuer: raw.oidcIssuer ?? "",
   oidcClientId: raw.oidcClientId ?? "",
   oidcAudience: raw.oidcAudience ?? "",
-  oidcRedirectUri: raw.oidcRedirectUri ?? resolveRedirectUri(),
+  // An empty return address counts as none: env.sh writes every key, and every values file
+  // leaves OIDC_REDIRECT_URI empty, so the app's own callback is used until the tenant sets one.
+  oidcRedirectUri: raw.oidcRedirectUri || resolveRedirectUri(),
   environment: raw.environment ?? "development",
   appInsightsConnectionString: raw.appInsightsConnectionString ?? "",
   basePath: raw.basePath ?? "",
