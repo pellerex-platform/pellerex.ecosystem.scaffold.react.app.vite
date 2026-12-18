@@ -28,6 +28,32 @@ describe("the container", () => {
     expect(tokenLines).toEqual([`${podIndent}automountServiceAccountToken: false`]);
   });
 
+  it("pod that leaves has 120 seconds in all, set once for the whole pod, as the API templates and the platform charts", () => {
+    const lines = chart.split("\n");
+    const account = lines.find((line) => line.trim().startsWith("serviceAccountName:"));
+    const podIndent = account?.slice(0, account.length - account.trimStart().length);
+    const stopTimeLines = lines.filter((line) => line.trim().startsWith("terminationGracePeriodSeconds:"));
+
+    expect(account).toBeDefined();
+    expect(stopTimeLines).toEqual([`${podIndent}terminationGracePeriodSeconds: 120`]);
+  });
+
+  it("waits 15 seconds before nginx is told to stop, so the requests it holds finish first", () => {
+    const lines = chart.split("\n");
+    const lifecycle = lines.findIndex((line) => line.trim() === "lifecycle:");
+    const containerIndent = lines[lifecycle]?.slice(0, lines[lifecycle].length - lines[lifecycle].trimStart().length);
+    const containers = lines.findIndex((line) => line.trim() === "containers:");
+
+    expect(lines.filter((line) => line.trim() === "lifecycle:")).toHaveLength(1);
+    expect(lifecycle).toBeGreaterThan(containers);
+    expect(lines.slice(lifecycle, lifecycle + 4)).toEqual([
+      `${containerIndent}lifecycle:`,
+      `${containerIndent}  preStop:`,
+      `${containerIndent}    sleep:`,
+      `${containerIndent}      seconds: 15`,
+    ]);
+  });
+
   it("access log writes the caller, time, method, path, status, size and browser, but no query string or referrer, when any page is asked", () => {
     const accessLogs = [...nginxConfig.matchAll(/\baccess_log ([^;]+);/g)].map(([, value]) => value);
     const format = /log_format without_query_or_referrer\s+((?:'[^']*'\s*)+);/.exec(nginxConfig)?.[1] ?? "";
