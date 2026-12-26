@@ -13,6 +13,15 @@ env:
   # Service product type, WA-D5 — not ManagedApi). The release side must consume this name.
   PROJECT_NAME: Pellerex.Ecosystem.ManagedApp.RepoUniqueNormalisedIdentifier
   DOCKER_REPOSITORY: pellerex/RepoUniqueNormalisedIdentifier
+  # An app made from this template keeps "yes", so a failing test stops the build. An import writes
+  # "no" when the app's own Dockerfile has no unit-test-results stage to run the tests in.
+  TEST_THE_APP: "yes"
+  # "yes" also runs the step that checks the app on the build machine itself, outside the
+  # Dockerfile: the secret scan. It expects a file of this template. "no" leaves it out.
+  CHECK_THE_APP_ON_THE_BUILD_MACHINE: "yes"
+  # The chips the image is built for. Change it only when the app's ARM half cannot be built: the
+  # app then cannot run on AWS. An import leaves both.
+  IMAGE_PLATFORMS: linux/amd64,linux/arm64
 
 # Both jobs name ubuntu-24.04 rather than ubuntu-latest, which GitHub moves to Ubuntu 26
 # from 19 Oct 2026. They stay on 24.04 until this build has been proven on Ubuntu 26.
@@ -46,6 +55,7 @@ jobs:
       # demands a paid GITLEAKS_LICENSE on organisation-owned repos, and every tenant
       # repo is organisation-owned.
       - name: Secret scan (gitleaks)
+        if: env.CHECK_THE_APP_ON_THE_BUILD_MACHINE != 'no'
         run: |
           docker run --rm -v "${{ github.workspace }}:/repo" zricethezav/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f \
             detect --source=/repo --no-git --redact -v --config /repo/.gitleaks.toml
@@ -74,6 +84,7 @@ jobs:
       # The results are written outside the checkout, so the image build's context stays as
       # it was.
       - name: Run unit tests
+        if: env.TEST_THE_APP != 'no'
         uses: docker/build-push-action@ca052bb54ab0790a636c9b5f226502c73d547a25 # v5.4.0
         with:
           context: .
@@ -82,13 +93,23 @@ jobs:
           outputs: type=local,dest=${{ runner.temp }}/unit-test-results
 
       - name: Upload test coverage
+        if: env.TEST_THE_APP != 'no'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: test-coverage
           path: ${{ runner.temp }}/unit-test-results/test-coverage/
 
       - name: Stop when a unit test failed
+        if: env.TEST_THE_APP != 'no'
         run: grep -qx 0 "${{ runner.temp }}/unit-test-results/unit-tests-exit-code"
+
+      - name: Say that no tests ran
+        if: env.TEST_THE_APP == 'no'
+        run: echo "::notice::No tests of the app ran, because its Dockerfile has no unit-test-results stage."
+
+      - name: Say which steps were left out
+        if: env.CHECK_THE_APP_ON_THE_BUILD_MACHINE == 'no'
+        run: echo "::notice::Secret scan did not run, because CHECK_THE_APP_ON_THE_BUILD_MACHINE is no."
 
       - name: Upload infrastructure artifacts
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -111,7 +132,7 @@ jobs:
         with:
           context: .
           file: Dockerfile
-          platforms: linux/amd64,linux/arm64
+          platforms: ${{ env.IMAGE_PLATFORMS }}
           push: true
           tags: |
             ${{ env.DOCKER_REPOSITORY }}:${{ github.sha }}
@@ -133,6 +154,7 @@ jobs:
 
       # The same secret scan as in the job above: it guards every branch.
       - name: Secret scan (gitleaks)
+        if: env.CHECK_THE_APP_ON_THE_BUILD_MACHINE != 'no'
         run: |
           docker run --rm -v "${{ github.workspace }}:/repo" zricethezav/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f \
             detect --source=/repo --no-git --redact -v --config /repo/.gitleaks.toml
@@ -151,6 +173,7 @@ jobs:
 
       # The same unit tests as in the job above.
       - name: Run unit tests
+        if: env.TEST_THE_APP != 'no'
         uses: docker/build-push-action@ca052bb54ab0790a636c9b5f226502c73d547a25 # v5.4.0
         with:
           context: .
@@ -159,13 +182,23 @@ jobs:
           outputs: type=local,dest=${{ runner.temp }}/unit-test-results
 
       - name: Upload test coverage
+        if: env.TEST_THE_APP != 'no'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: test-coverage
           path: ${{ runner.temp }}/unit-test-results/test-coverage/
 
       - name: Stop when a unit test failed
+        if: env.TEST_THE_APP != 'no'
         run: grep -qx 0 "${{ runner.temp }}/unit-test-results/unit-tests-exit-code"
+
+      - name: Say that no tests ran
+        if: env.TEST_THE_APP == 'no'
+        run: echo "::notice::No tests of the app ran, because its Dockerfile has no unit-test-results stage."
+
+      - name: Say which steps were left out
+        if: env.CHECK_THE_APP_ON_THE_BUILD_MACHINE == 'no'
+        run: echo "::notice::Secret scan did not run, because CHECK_THE_APP_ON_THE_BUILD_MACHINE is no."
 
       # Both halves, so a change that breaks the ARM half shows before it reaches main. Only the
       # build cache keeps the result.
@@ -174,6 +207,6 @@ jobs:
         with:
           context: .
           file: Dockerfile
-          platforms: linux/amd64,linux/arm64
+          platforms: ${{ env.IMAGE_PLATFORMS }}
           push: false
           outputs: type=cacheonly
