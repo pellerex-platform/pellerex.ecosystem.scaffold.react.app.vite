@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
+import releaseFile from "../.github/workflows/cd.yaml?raw";
 import dockerfile from "../Dockerfile?raw";
 import chart from "../infrastructure/Helm/templates/deployment.yaml?raw";
 import nginxConfig from "../nginx.conf?raw";
 
-// The image (Dockerfile), nginx's settings (nginx.conf) and the chart's pod (deployment.yaml)
-// are read as text: nginx does not run in the unit tests. The runtime stage is the Dockerfile's
-// last stage, the one the image is.
+// The image (Dockerfile), nginx's settings (nginx.conf), the chart's pod (deployment.yaml) and the
+// release file (cd.yaml) are read as text: nginx does not run in the unit tests. The runtime stage is
+// the Dockerfile's last stage, the one the image is.
 const runtimeStage = dockerfile.slice(dockerfile.lastIndexOf("\nFROM "));
 
 // The sign-in callback address, as the tenant's identity provider sends the browser back to it
@@ -78,5 +79,22 @@ describe("the container", () => {
     expect(pathRule).toBeDefined();
     expect(new RegExp(pathRule!).exec(SIGN_IN_CALLBACK)?.[1]).toBe("/callback");
     expect(new RegExp(pathRule!).exec("/dashboard")?.[1]).toBe("/dashboard");
+  });
+
+  // Kubernetes allows 63 characters in a container's name, and the chart's name holds the app space's
+  // name and the app's own.
+  it("pod's container name is cut to the 63 characters Kubernetes allows", () => {
+    expect(chart.split("\n")).toContain('        - name: {{ .Chart.Name | trunc 63 | trimSuffix "-" }}');
+  });
+
+  // The setup fills the mark in with the app's own name, hyphens kept, so no two apps of an app
+  // space are installed under one name.
+  it("is installed under a name of its own in every environment", () => {
+    const installedNames = releaseFile
+      .split("\n")
+      .map((line) => line.trim())
+      .filter((line) => line.startsWith("helm_release_name"));
+
+    expect(installedNames).toEqual(Array(3).fill('helm_release_name: "<managed-service-name>-app"'));
   });
 });
